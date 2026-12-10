@@ -463,7 +463,7 @@
     knob.setAttribute("opacity", remain > 1e-6 ? 1 : 0);
 
     // ② right-handed (clockwise) spiral, traced from outside to inside.
-    //    point at elapsed time t: θ = π/2 - 2πt/3600 (clockwise on screen), r = R_MAX - PITCH·t/3600
+    //    point at elapsed time t: θ = π/2 + 2π(M-t)/3600 (terminal fixed at π/2, clockwise on screen), r = R_MAX - PITCH·t/3600
     //    passed part: t ∈ [0, T] (outer, dim)   remaining part: t ∈ [T, M] (inner, bright)
     const Tc = clamp(T, 0, M);
     const spiralSeg = (t0, t1) => {
@@ -472,7 +472,7 @@
       const pts = [];
       for (let i = 0; i <= n; i++) {
         const t = t0 + ((t1 - t0) * i) / n;
-        const th = Math.PI / 2 - (2 * Math.PI * t) / 3600;
+        const th = Math.PI / 2 + (2 * Math.PI * (M - t)) / 3600;
         pts.push(toXY(R_MAX - PITCH * t / 3600, th));
       }
       return pts;
