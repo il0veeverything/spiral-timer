@@ -25,6 +25,9 @@
     user-select: none; -webkit-user-select: none;
   }
   button { font: inherit; color: inherit; cursor: pointer; }
+  /* iOS Safari only dispatches click events to elements it treats as clickable.
+     Marking the whole screen as pointer-cursor makes taps anywhere (e.g. to pause) reach the handler. */
+  html, body, #app, #left, #right, #dialWrap, #dial, #clockBlock, #clock, #date, #center { cursor: pointer; }
 
   .ic {
     width: 22px; height: 22px; fill: none; stroke: currentColor;
@@ -151,7 +154,7 @@
   }
   #controls.locked .lockable { opacity: .35; pointer-events: none; }
 
-  .actions { display: flex; gap: 2vmin; }
+  .actions { display: flex; gap: 2vmin; padding-right: calc(5vmin + 56px); }
   .btn {
     flex: 1; border: 0; border-radius: 16px; padding: 1.4vh 0;
     background: #1a1a1a; color: var(--fg);
@@ -161,19 +164,22 @@
   .btn.ghost { background: transparent; border: 1px solid #2a2a2a; color: #aaa; }
   .btn:active { transform: scale(0.98); }
 
-  /* Plus (offset apply) button */
-  #plusBtn {
-    display: none; align-items: center; justify-content: center; gap: 1.2vmin;
-    align-self: center;
-    background: #1d1d1d; color: var(--fg); border: 0; border-radius: 999px;
-    padding: 1.2vh 5vmin;
-    font-variant-numeric: tabular-nums; font-size: min(3.2vmin, 3.2vh);
+  /* Corner slot (bottom-right): "＋" in duration mode, "現在時刻" in clock start. Absolute, so nothing else moves. */
+  #plusBtn, #nowBtn {
+    position: absolute; right: 5vmin; bottom: 3vmin;
+    width: 48px; height: 48px; border-radius: 50%;
+    background: #1d1d1d; color: var(--fg); border: 0; padding: 0;
+    display: none; align-items: center; justify-content: center;
   }
-  #plusBtn .ic { width: 20px; height: 20px; }
+  #plusBtn .ic, #nowBtn .ic { width: 22px; height: 22px; }
+  #plusVal { display: none; }
+  #nowBtn { display: none; }
+  body.clock #nowBtn { display: flex; }
+  body.cend #nowBtn { display: none !important; }
 
   /* History: opens as a full-screen panel */
   #histBtn {
-    position: absolute; left: 4vmin; bottom: 3vmin;
+    position: absolute; left: calc(4vmin + 44px); top: 3vmin;
     width: 36px; height: 36px; border-radius: 50%;
     background: #111; border: 1px solid #222; color: #aaa;
     display: flex; align-items: center; justify-content: center; padding: 0;
@@ -238,9 +244,12 @@
 
   /* Clock mode: tap toggles UI; no start/reset row */
   body.uihide .ui { display: none !important; }
+  body.uihide #right { justify-content: center; align-items: center; }
+  body.uihide #clockBlock { align-items: center; }
+  body.uihide #clock { font-size: min(9vmin, 9vh); }
   #nowBtn { display: none; }
   body.clock #nowBtn { display: flex; }
-  body.clock #startBtn, body.clock #resetBtn { display: none !important; }
+  body.clock .actions { display: none; }
   body.cend #nowBtn { display: none !important; }
 
   /* Fullscreen layout: spiral on the left half, clock centered on the right half */
@@ -296,9 +305,6 @@
       <div class="wheelBox lockable" id="wheelBox"></div>
 
       <div class="actions">
-        <button class="btn ghost" id="nowBtn" aria-label="現在時刻を開始時刻に">
-          <svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
-        </button>
         <button class="btn ghost" id="resetBtn" aria-label="リセット">
           <svg class="ic" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7M3 4v5h5"/></svg>
         </button>
@@ -306,6 +312,9 @@
           <svg class="ic" viewBox="0 0 24 24" style="fill:currentColor;stroke:none"><path d="M7 5l12 7-12 7z"/></svg>
         </button>
       </div>
+      <button id="nowBtn" aria-label="現在時刻を開始時刻に">
+        <svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+      </button>
     </div>
 
     <button id="plusBtn" aria-label="オフセットを加算">
@@ -382,6 +391,10 @@
   const fmtSecOfDay = (sec) => {
     sec = ((Math.floor(sec) % 86400) + 86400) % 86400;
     return `${pad2(Math.floor(sec / 3600))}:${pad2(Math.floor(sec % 3600 / 60))}:${pad2(sec % 60)}`;
+  };
+  const fmtHM = (sec) => {
+    sec = Math.max(0, Math.floor(sec));
+    return `${Math.floor(sec / 3600)}:${pad2(Math.floor((sec % 3600) / 60))}`;
   };
   const fmtClock = (d) => `${pad2(d.getHours())}:${pad2(d.getMinutes())}:${pad2(d.getSeconds())}`;
   const nowSec = () => { const d = new Date(); return d.getHours() * 3600 + d.getMinutes() * 60 + d.getSeconds(); };
@@ -475,11 +488,11 @@
     const done = state.mode === "duration" && M > 0 && !state.running && T >= M;
 
     $("remain").textContent = fmtHMS(Math.max(0, M - T));
-    $("limitRow").textContent = fmtHMS(M);
+    $("limitRow").textContent = fmtHM(M);
     const endRow = $("endRow");
     let endTxt = null;
-    if (state.mode === "clock") endTxt = fmtSecOfDay(state.clockEnd);
-    else if (state.running && state.endAt) endTxt = fmtClock(new Date(state.endAt));
+    if (state.mode === "clock") endTxt = fmtSecOfDay(state.clockEnd).slice(0, 5);
+    else if (state.running && state.endAt) endTxt = fmtClock(new Date(state.endAt)).slice(0, 5);
     endRow.innerHTML = endTxt
       ? `<svg class="ic" viewBox="0 0 24 24"><path d="M5 21V4M5 4h11l-2 4 2 4H5"/></svg><span>${endTxt}</span>`
       : "";
@@ -506,7 +519,7 @@
   function renderSummary() {
     let html;
     if (state.mode === "duration") {
-      html = ui.sub === "limit" ? fmtHMS(state.limit) : signed(state.offset);
+      html = ui.sub === "limit" ? fmtHM(state.limit) : signed(state.offset);
     } else {
       html = `${fmtSecOfDay(state.clockStart)}<span class="sep">→</span>${fmtSecOfDay(state.clockEnd)}`;
     }
