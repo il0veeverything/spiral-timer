@@ -1,0 +1,827 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#000000">
+<title>Polar Timer</title>
+<style>
+  :root {
+    --bg: #000;
+    --fg: #f2f2f2;
+    --dim: #5a5a5a;
+    --accent: #ff7a59;
+    --accent2: #59c3ff;
+    --trail: #b0b0b0;
+    --font: -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, "Hiragino Sans", "Noto Sans JP", "Yu Gothic", sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    width: 100%; height: 100%; overflow: hidden;
+    background: var(--bg); color: var(--fg);
+    font-family: var(--font);
+    user-select: none; -webkit-user-select: none;
+  }
+  button { font: inherit; color: inherit; cursor: pointer; }
+
+  .ic {
+    width: 22px; height: 22px; fill: none; stroke: currentColor;
+    stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; display: block;
+  }
+
+  #app {
+    position: relative; width: 100%; height: 100%;
+    display: flex;
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  }
+  @media (orientation: landscape) {
+    #app { flex-direction: row; }
+    #left { flex: 1.1; }
+    #right { flex: 1; }
+  }
+  @media (orientation: portrait) {
+    #app { flex-direction: column; }
+    #left { flex: 1.25; }
+    #right { flex: 1; }
+  }
+
+  #left {
+    position: relative; display: flex; align-items: center; justify-content: center;
+    min-width: 0; min-height: 0;
+  }
+  #right {
+    display: flex; flex-direction: column; justify-content: space-between; gap: 1.6vh;
+    padding: 4vmin 5vmin; min-width: 0; min-height: 0;
+  }
+
+  /* ---------- Dial ---------- */
+  #dialWrap {
+    position: relative;
+    width: min(92vmin, 92vh); height: min(92vmin, 92vh);
+  }
+  #dial { width: 100%; height: 100%; display: block; }
+  #center {
+    position: absolute; inset: 0;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    pointer-events: none; text-align: center;
+  }
+  #remain {
+    font-size: min(11vmin, 11vh);
+    font-weight: 300; letter-spacing: 0.01em;
+    font-variant-numeric: tabular-nums;
+  }
+  #limitRow {
+    font-variant-numeric: tabular-nums;
+    font-size: min(3.2vmin, 3.2vh); color: #9a9a9a; margin-top: 0.5em;
+  }
+  #endRow {
+    display: flex; align-items: center; gap: 0.5em;
+    font-variant-numeric: tabular-nums;
+    font-size: min(3.2vmin, 3.2vh); color: var(--accent2); margin-top: 0.3em; min-height: 1.2em;
+  }
+  #endRow .ic { width: 1em; height: 1em; }
+  body.done #dial { animation: pulse 1s ease-in-out infinite; }
+  @keyframes pulse { 0%,100% { opacity: 1 } 50% { opacity: .35 } }
+
+  /* ---------- Clock ---------- */
+  #clockBlock { display: flex; flex-direction: column; align-items: flex-end; }
+  #clock {
+    font-variant-numeric: tabular-nums;
+    font-size: min(12vmin, 12vh); font-weight: 200; line-height: 1;
+  }
+  #date { color: var(--dim); font-size: min(2.6vmin, 2.6vh); letter-spacing: 0.08em; margin-top: 0.4em; }
+  #fsBtn {
+    margin-top: 1.2vh; width: 40px; height: 40px; border-radius: 50%;
+    background: #111; border: 1px solid #222; color: #aaa;
+    display: flex; align-items: center; justify-content: center; padding: 0;
+  }
+  #fsBtn .ic { width: 18px; height: 18px; }
+
+  /* ---------- Controls ---------- */
+  #controls { display: flex; flex-direction: column; gap: 1.4vh; }
+  .seg {
+    display: flex; gap: 1vmin; background: #0f0f0f; border-radius: 999px; padding: 0.5vmin;
+  }
+  .seg button {
+    flex: 1; border: 0; background: transparent; color: var(--dim);
+    padding: 1.1vh 0; border-radius: 999px;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .seg button.on { background: #1d1d1d; color: var(--fg); }
+  .seg .ic { width: 20px; height: 20px; }
+
+  #summary {
+    font-variant-numeric: tabular-nums;
+    font-size: min(3vmin, 3vh); color: var(--fg); text-align: center;
+    min-height: 1.4em; font-weight: 300;
+  }
+  #summary .sep { color: var(--dim); margin: 0 0.4em; }
+
+  /* iOS-style wheel pickers */
+  .wheelBox {
+    position: relative; height: 130px;
+    display: flex; align-items: center; justify-content: center; gap: 1.5vmin;
+  }
+  .col { display: flex; align-items: center; gap: 0.6vmin; }
+  .wheel {
+    position: relative; width: 58px; height: 130px;
+    overflow-y: auto; scroll-snap-type: y mandatory; scrollbar-width: none;
+    -webkit-overflow-scrolling: touch; overscroll-behavior: contain;
+    -webkit-mask-image: linear-gradient(transparent, #000 30%, #000 70%, transparent);
+            mask-image: linear-gradient(transparent, #000 30%, #000 70%, transparent);
+  }
+  .wheel::-webkit-scrollbar { display: none; }
+  .wheel .pad { height: 52px; }
+  .wheel .it {
+    height: 26px; line-height: 26px; text-align: center;
+    scroll-snap-align: center;
+    font-variant-numeric: tabular-nums;
+    font-size: 18px; color: #4a4a4a;
+  }
+  .wheel .it.sel { color: var(--fg); font-size: 21px; }
+  .wheel.sign { width: 40px; }
+  .unit { font-size: 13px; color: var(--dim); min-width: 1.2em; }
+  .band {
+    position: absolute; left: 6px; right: 6px; top: 50%; height: 26px;
+    transform: translateY(-50%);
+    border-top: 1px solid #2c2c2c; border-bottom: 1px solid #2c2c2c;
+    pointer-events: none;
+  }
+  #controls.locked .lockable { opacity: .35; pointer-events: none; }
+
+  .actions { display: flex; gap: 2vmin; }
+  .btn {
+    flex: 1; border: 0; border-radius: 16px; padding: 2.2vh 0;
+    background: #1a1a1a; color: var(--fg);
+    display: flex; align-items: center; justify-content: center;
+  }
+  .btn.primary { background: var(--accent); color: #000; }
+  .btn.ghost { background: transparent; border: 1px solid #2a2a2a; color: #aaa; }
+  .btn:active { transform: scale(0.98); }
+
+  /* Plus (offset apply) button */
+  #plusBtn {
+    display: none; align-items: center; justify-content: center; gap: 1.2vmin;
+    align-self: center;
+    background: #1d1d1d; color: var(--fg); border: 0; border-radius: 999px;
+    padding: 1.8vh 5vmin;
+    font-variant-numeric: tabular-nums; font-size: min(3.2vmin, 3.2vh);
+  }
+  #plusBtn .ic { width: 20px; height: 20px; }
+
+  /* History */
+  #history { align-self: flex-start; }
+  #history summary {
+    list-style: none; width: 40px; height: 40px; border-radius: 50%;
+    background: #111; border: 1px solid #222; color: #aaa;
+    display: flex; align-items: center; justify-content: center; cursor: pointer;
+  }
+  #history summary::-webkit-details-marker { display: none; }
+  #history[open] summary { background: #1d1d1d; }
+  #history summary .ic { width: 18px; height: 18px; }
+  #historyList {
+    list-style: none; margin-top: 0.8vh; max-height: 16vh; overflow-y: auto;
+    font-variant-numeric: tabular-nums; font-size: min(2vmin, 2vh); color: #888;
+    width: min(60vmin, 60vh);
+  }
+  #historyList li { padding: 0.4vh 0; border-bottom: 1px solid #141414; }
+
+  /* ---------- Hiding rules ---------- */
+  /* Running: only the dial, clock and (if offset is set) the plus button remain */
+  body.running .ui { display: none !important; }
+  /* Running: clock centered in the right half */
+  body.running #right { justify-content: center; align-items: center; }
+  body.running #clockBlock { align-items: center; }
+  body.running #clock { font-size: min(14vmin, 14vh); }
+  /* Fullscreen: everything except the exit icon is hidden */
+  body.fs .ui { display: none !important; }
+  body.fs #plusBtn { display: none !important; }
+
+  /* Exit fullscreen: icon-only, visible only in fullscreen */
+  #fsExit {
+    position: fixed;
+    right: calc(env(safe-area-inset-right, 0px) + 3vmin);
+    bottom: calc(env(safe-area-inset-bottom, 0px) + 3vmin);
+    display: none; align-items: center; justify-content: center;
+    width: 48px; height: 48px; border-radius: 50%;
+    background: rgba(24,24,24,.7); border: 1px solid #2a2a2a; color: #bbb;
+    z-index: 10; padding: 0;
+  }
+  #fsExit .ic { width: 22px; height: 22px; }
+  body.fs #fsExit { display: flex; }
+
+  /* Fullscreen layout: dial centered, compact clock in the top-right */
+  body.fs #left { flex: 1; }
+  body.fs #dialWrap { width: min(78vmin, 78vh); height: min(78vmin, 78vh); }
+  body.fs #right {
+    position: absolute; top: 0; right: 0; width: auto; min-width: 0;
+    justify-content: flex-start; padding: 3vmin 4vmin;
+    pointer-events: none; background: transparent;
+  }
+  body.fs #clock { font-size: min(7vmin, 7vh); }
+  body.fs #date { font-size: min(1.9vmin, 1.9vh); margin-top: 0.3em; }
+</style>
+</head>
+<body>
+<div id="app">
+  <section id="left">
+    <div id="dialWrap">
+      <svg id="dial" viewBox="-115 -115 230 230" aria-label="残り時間">
+        <circle r="100" fill="none" stroke="#131313" stroke-width="0.6"/>
+        <path id="spiralPassed" fill="none" stroke="var(--accent2)" stroke-opacity="0.3" stroke-width="0.9"/>
+        <path id="spiral" fill="none" stroke="var(--accent2)" stroke-opacity="1" stroke-width="1.8" stroke-linecap="round"/>
+        <path id="trail" fill="none" stroke="var(--trail)" stroke-width="3.2" stroke-linecap="round"/>
+        <path id="ring" fill="none" stroke="var(--accent)" stroke-width="3.2" stroke-linecap="round"/>
+        <circle id="knob" r="2.8" fill="var(--fg)"/>
+      </svg>
+      <div id="center">
+        <div id="remain">0:00:00</div>
+        <div id="limitRow">/ 0:00:00</div>
+        <div id="endRow"></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="right">
+    <div id="clockBlock">
+      <div id="clock">00:00:00</div>
+      <div id="date"></div>
+      <button id="fsBtn" class="ui" aria-label="全画面">
+        <svg class="ic" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>
+      </button>
+    </div>
+
+    <div id="controls" class="ui">
+      <div class="seg lockable" id="modes">
+        <button id="modeDur" aria-label="時間指定">
+          <svg class="ic" viewBox="0 0 24 24"><path d="M6 3h12M6 21h12M7 3c0 5 5 6 5 9s-5 4-5 9M17 3c0 5-5 6-5 9s5 4 5 9"/></svg>
+        </button>
+        <button id="modeTime" aria-label="時刻指定">
+          <svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+        </button>
+      </div>
+
+      <div class="seg lockable" id="seg2"></div>
+
+      <div id="summary"></div>
+
+      <div class="wheelBox lockable" id="wheelBox"></div>
+
+      <div class="actions">
+        <button class="btn ghost" id="resetBtn" aria-label="リセット">
+          <svg class="ic" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7M3 4v5h5"/></svg>
+        </button>
+        <button class="btn primary" id="startBtn" aria-label="開始">
+          <svg class="ic" viewBox="0 0 24 24" style="fill:currentColor;stroke:none"><path d="M7 5l12 7-12 7z"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <button id="plusBtn" aria-label="オフセットを加算">
+      <svg class="ic" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+      <span id="plusVal"></span>
+    </button>
+
+    <details id="history" class="ui">
+      <summary aria-label="履歴">
+        <svg class="ic" viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>
+      </summary>
+      <ul id="historyList"></ul>
+    </details>
+  </section>
+</div>
+
+<button id="fsExit" aria-label="全画面を終了">
+  <svg class="ic" viewBox="0 0 24 24"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg>
+</button>
+
+<script>
+(() => {
+  "use strict";
+
+  // ---------- Constants ----------
+  const MAX = 12 * 3600;          // 12:00:00
+  const KEY = "polarTimer.v3";
+  const HIST_MAX = 30;
+  const ITEM = 26;                // wheel row height (px)
+  const R_MAX = 1.0;              // spiral outer radius (at the start, θ = π/2)
+  const R_MIN = 0.4;              // innermost radius reached at the 12h limit
+  const PITCH = (R_MAX - R_MIN) / 12;  // fixed spacing per turn (1 turn = 1h)
+
+  // ---------- State (persisted) ----------
+  // limit : 制限時間 M (sec)
+  // offset: 保留中のオフセット (sec, -MAX..MAX). 「＋」を押した時点で経過時間に加算され、0に戻る
+  // base  : 経過時間の生値 (sec). raw = base + (稼働中なら 現在時刻 - startedAt)
+  const state = {
+    mode: "duration",
+    limit: 0,
+    offset: 0,
+    base: 0,
+    running: false,
+    startedAt: null,
+    endAt: null,
+    clockStart: null,
+    clockEnd: null,
+    history: []
+  };
+  const ui = { sub: "limit" };    // UI-only
+  let wheels = [];
+
+  // ---------- Helpers ----------
+  const $ = (id) => document.getElementById(id);
+  const pad2 = (n) => String(n).padStart(2, "0");
+  const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+  const fmtHMS = (sec) => {
+    sec = Math.max(0, Math.floor(sec));
+    const h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), s = sec % 60;
+    return `${h}:${pad2(m)}:${pad2(s)}`;
+  };
+  const fmtSecOfDay = (sec) => {
+    sec = ((Math.floor(sec) % 86400) + 86400) % 86400;
+    return `${pad2(Math.floor(sec / 3600))}:${pad2(Math.floor(sec % 3600 / 60))}:${pad2(sec % 60)}`;
+  };
+  const fmtClock = (d) => `${pad2(d.getHours())}:${pad2(d.getMinutes())}:${pad2(d.getSeconds())}`;
+  const nowSec = () => { const d = new Date(); return d.getHours() * 3600 + d.getMinutes() * 60 + d.getSeconds(); };
+  const hms = (s) => [Math.floor(s / 3600), Math.floor(s % 3600 / 60), s % 60];
+  const signed = (v) => (v < 0 ? "−" : "+") + fmtHMS(Math.abs(v));
+
+  function clockLimit() {
+    return Math.min(MAX, (state.clockEnd - state.clockStart + 86400) % 86400);
+  }
+  function rawElapsed() {
+    return state.base + (state.running ? (Date.now() - state.startedAt) / 1000 : 0);
+  }
+  function tNow() { return clamp(rawElapsed(), 0, state.limit); }
+  function finished() { return state.limit > 0 && rawElapsed() >= state.limit; }
+
+  // ---------- Dial geometry ----------
+  // ① r = 1.1,  θ ∈ [-2π + π/2 + 2πT/M, π/2]              remaining (accent arc)
+  // trail : θ ∈ [π/2, π/2 + 2πT/M] at r = 1.1             passed (darker line)
+  // ② r = 0.75 + p·(θ-π/2)/(2π),  θ ∈ [π/2, π/2 + 2π(M-T)/3600]   spiral with fixed pitch p
+  const DIAL_R = 100;
+  const toXY = (r, th) => [r * Math.cos(th) * DIAL_R, -r * Math.sin(th) * DIAL_R];
+  function pathFrom(pts) {
+    return pts.map(([x, y], i) => (i ? "L" : "M") + x.toFixed(2) + " " + y.toFixed(2)).join("");
+  }
+  function arcPoints(r, start, sweep, perRad) {
+    const n = Math.max(2, Math.min(3000, Math.ceil(Math.abs(sweep) * perRad)));
+    const pts = [];
+    for (let i = 0; i <= n; i++) pts.push(toXY(r, start + (sweep * i) / n));
+    return pts;
+  }
+
+  let lastDialKey = "";
+  function renderDial(T, M) {
+    const key = `${Math.round(T * 10)}|${M}`;
+    if (key === lastDialKey) return;
+    lastDialKey = key;
+    const knob = $("knob");
+    if (M <= 0) {
+      ["ring", "trail", "spiral", "spiralPassed"].forEach((id) => $(id).setAttribute("d", ""));
+      knob.setAttribute("opacity", 0);
+      return;
+    }
+    const passed = 2 * Math.PI * T / M;           // passed angle
+    const remain = 2 * Math.PI - passed;          // remaining angle
+    const th1s = Math.PI / 2 - remain;            // start of ① (moving tip)
+
+    // passed trail
+    $("trail").setAttribute("d", passed > 1e-6 ? pathFrom(arcPoints(1.1, Math.PI / 2, passed, 60)) : "");
+    // remaining ①
+    $("ring").setAttribute("d", remain > 1e-6 ? pathFrom(arcPoints(1.1, th1s, remain, 60)) : "");
+    // knob at moving tip
+    const k = toXY(1.1, th1s);
+    knob.setAttribute("cx", k[0].toFixed(2));
+    knob.setAttribute("cy", k[1].toFixed(2));
+    knob.setAttribute("opacity", remain > 1e-6 ? 1 : 0);
+
+    // ② right-handed (clockwise) spiral, traced from outside to inside.
+    //    point at elapsed time t: θ = π/2 - 2πt/3600 (clockwise on screen), r = R_MAX - PITCH·t/3600
+    //    passed part: t ∈ [0, T] (outer, dim)   remaining part: t ∈ [T, M] (inner, bright)
+    const Tc = clamp(T, 0, M);
+    const spiralSeg = (t0, t1) => {
+      const sweep = (2 * Math.PI * (t1 - t0)) / 3600;
+      const n = Math.max(2, Math.min(3000, Math.ceil(Math.abs(sweep) * 60)));
+      const pts = [];
+      for (let i = 0; i <= n; i++) {
+        const t = t0 + ((t1 - t0) * i) / n;
+        const th = Math.PI / 2 - (2 * Math.PI * t) / 3600;
+        pts.push(toXY(R_MAX - PITCH * t / 3600, th));
+      }
+      return pts;
+    };
+    $("spiralPassed").setAttribute("d", Tc > 1e-6 ? pathFrom(spiralSeg(0, Tc)) : "");
+    $("spiral").setAttribute("d", M - Tc > 1e-6 ? pathFrom(spiralSeg(Tc, M)) : "");
+  }
+
+  // ---------- Rendering ----------
+  function updateAll() {
+    const M = state.limit;
+    const T = tNow();
+    const done = M > 0 && !state.running && T >= M;
+
+    $("remain").textContent = fmtHMS(Math.max(0, M - T));
+    $("limitRow").textContent = "/ " + fmtHMS(M);
+    const endRow = $("endRow");
+    if (state.running && state.endAt) {
+      endRow.innerHTML = `<svg class="ic" viewBox="0 0 24 24"><path d="M5 21V4M5 4h11l-2 4 2 4H5"/></svg><span>${fmtClock(new Date(state.endAt))}</span>`;
+    } else {
+      endRow.innerHTML = "";
+    }
+
+    renderDial(T, M);
+    document.body.classList.toggle("done", done);
+    document.body.classList.toggle("running", state.running);
+    $("controls").classList.toggle("locked", state.running);
+
+    const sb = $("startBtn");
+    sb.disabled = !state.running && M <= 0;
+
+    $("modeDur").classList.toggle("on", state.mode === "duration");
+    $("modeTime").classList.toggle("on", state.mode === "clock");
+
+    // plus button: duration mode, offset set, not fullscreen (CSS hides it in fullscreen)
+    const showPlus = state.mode === "duration" && state.offset !== 0;
+    $("plusBtn").style.display = showPlus ? "flex" : "none";
+    $("plusVal").textContent = showPlus ? signed(state.offset) : "";
+  }
+
+  function renderSummary() {
+    let html;
+    if (state.mode === "duration") {
+      html = ui.sub === "limit" ? fmtHMS(state.limit) : signed(state.offset);
+    } else {
+      html = `${fmtSecOfDay(state.clockStart)}<span class="sep">→</span>${fmtSecOfDay(state.clockEnd)}`;
+    }
+    $("summary").innerHTML = html;
+  }
+
+  // ---------- Wheel pickers ----------
+  function pad() { const p = document.createElement("div"); p.className = "pad"; return p; }
+
+  function makeWheel(count, fmt, cls) {
+    const el = document.createElement("div");
+    el.className = "wheel" + (cls ? " " + cls : "");
+    el.appendChild(pad());
+    const items = [];
+    for (let i = 0; i < count; i++) {
+      const d = document.createElement("div");
+      d.className = "it";
+      d.textContent = fmt(i);
+      el.appendChild(d);
+      items.push(d);
+    }
+    el.appendChild(pad());
+
+    const w = {
+      idx: 0,
+      onChange: null,
+      get() { return this.idx; },
+      set(v) { this.idx = v; el.scrollTop = v * ITEM; mark(); },
+      el
+    };
+    function mark() { items.forEach((d, i) => d.classList.toggle("sel", i === w.idx)); }
+    let raf = 0;
+    el.addEventListener("scroll", () => {
+      if (raf) return;
+      raf = requestAnimationFrame(() => {
+        raf = 0;
+        const n = clamp(Math.round(el.scrollTop / ITEM), 0, count - 1);
+        if (n !== w.idx) {
+          w.idx = n;
+          mark();
+          if (w.onChange) w.onChange();
+        }
+      });
+    }, { passive: true });
+    mark();
+    return w;
+  }
+
+  const hourFmt = (n) => String(n);
+  const padFmt = (n) => pad2(n);
+  const COLS = {
+    limit:  [[13, hourFmt, "時"], [60, padFmt, "分"], [60, padFmt, "秒"]],
+    offset: [[2, (n) => (n ? "−" : "+"), "", "sign"], [13, hourFmt, "時"], [60, padFmt, "分"], [60, padFmt, "秒"]],
+    cStart: [[24, padFmt, "時"], [60, padFmt, "分"], [60, padFmt, "秒"]],
+    cEnd:   [[24, padFmt, "時"], [60, padFmt, "分"], [60, padFmt, "秒"]]
+  };
+
+  function wheelTargets() {
+    switch (ui.sub) {
+      case "limit":  return hms(state.limit);
+      case "offset": return [state.offset < 0 ? 1 : 0, ...hms(Math.abs(state.offset))];
+      case "cStart": return hms(state.clockStart);
+      case "cEnd":   return hms(state.clockEnd);
+    }
+    return [0, 0, 0];
+  }
+  function syncWheels() {
+    wheelTargets().forEach((v, i) => { if (wheels[i]) wheels[i].set(v); });
+  }
+  function setWheelVals(arr) {
+    arr.forEach((v, i) => { if (wheels[i]) wheels[i].set(v); });
+  }
+
+  function onWheel() {
+    if (state.running) return;
+    const v = wheels.map((w) => w.get());
+    switch (ui.sub) {
+      case "limit": {
+        let t = v[0] * 3600 + v[1] * 60 + v[2];
+        if (t > MAX) { t = MAX; setWheelVals([12, 0, 0]); }
+        state.limit = t;
+        state.base = 0;
+        break;
+      }
+      case "offset": {
+        let t = v[1] * 3600 + v[2] * 60 + v[3];
+        if (t > MAX) { t = MAX; setWheelVals([v[0], 12, 0, 0]); }
+        state.offset = v[0] ? -t : t;
+        break;
+      }
+      case "cStart":
+        state.clockStart = v[0] * 3600 + v[1] * 60 + v[2];
+        state.limit = clockLimit();
+        state.base = 0;
+        break;
+      case "cEnd":
+        state.clockEnd = v[0] * 3600 + v[1] * 60 + v[2];
+        state.limit = clockLimit();
+        state.base = 0;
+        break;
+    }
+    save();
+    renderSummary();
+    updateAll();
+  }
+
+  function buildWheels() {
+    const box = $("wheelBox");
+    box.innerHTML = "";
+    wheels = [];
+    COLS[ui.sub].forEach(([count, fmt, unit, kind]) => {
+      const col = document.createElement("div");
+      col.className = "col";
+      const w = makeWheel(count, fmt, kind === "sign" ? "sign" : "");
+      w.onChange = onWheel;
+      col.appendChild(w.el);
+      if (unit) {
+        const u = document.createElement("span");
+        u.className = "unit";
+        u.textContent = unit;
+        col.appendChild(u);
+      }
+      box.appendChild(col);
+      wheels.push(w);
+    });
+    const band = document.createElement("div");
+    band.className = "band";
+    box.appendChild(band);
+    requestAnimationFrame(() => requestAnimationFrame(syncWheels));
+  }
+
+  // Icons for sub-selectors
+  const ICON_LIMIT = `<svg class="ic" viewBox="0 0 24 24"><path d="M6 3h12M6 21h12M7 3c0 5 5 6 5 9s-5 4-5 9M17 3c0 5-5 6-5 9s5 4 5 9"/></svg>`;
+  const ICON_OFFSET = `<svg class="ic" viewBox="0 0 24 24"><path d="M4 7h16M4 17h16"/><circle cx="9" cy="7" r="2"/><circle cx="15" cy="17" r="2"/></svg>`;
+  const ICON_START = `<svg class="ic" viewBox="0 0 24 24" style="fill:currentColor;stroke:none"><path d="M7 5l12 7-12 7z"/></svg>`;
+  const ICON_END = `<svg class="ic" viewBox="0 0 24 24"><path d="M5 21V4M5 4h11l-2 4 2 4H5"/></svg>`;
+
+  function buildSeg() {
+    const subs = state.mode === "duration"
+      ? [["limit", ICON_LIMIT, "制限時間"], ["offset", ICON_OFFSET, "オフセット"]]
+      : [["cStart", ICON_START, "開始"], ["cEnd", ICON_END, "終了"]];
+    if (!subs.some(([k]) => k === ui.sub)) ui.sub = subs[0][0];
+    const seg = $("seg2");
+    seg.innerHTML = subs.map(([k, icon, label]) =>
+      `<button data-sub="${k}" aria-label="${label}" class="${k === ui.sub ? "on" : ""}">${icon}</button>`).join("");
+    seg.querySelectorAll("button").forEach((b) => b.addEventListener("click", () => {
+      if (state.running) return;
+      ui.sub = b.dataset.sub;
+      buildSeg();
+      buildWheels();
+      renderSummary();
+    }));
+  }
+
+  // ---------- Persistence ----------
+  function save() {
+    try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (_) {}
+  }
+  function load() {
+    try {
+      const raw = localStorage.getItem(KEY);
+      if (!raw) return;
+      Object.assign(state, JSON.parse(raw));
+      if (!Array.isArray(state.history)) state.history = [];
+    } catch (_) {}
+  }
+  function ensureClockDefaults() {
+    if (state.clockStart == null) state.clockStart = nowSec() - (nowSec() % 60);
+    if (state.clockEnd == null) state.clockEnd = (state.clockStart + 3600) % 86400;
+  }
+
+  // ---------- History ----------
+  function addHistory(note) {
+    const d = new Date();
+    state.history.unshift({ t: d.getTime(), text: `${fmtClock(d)}  ${note}` });
+    state.history = state.history.slice(0, HIST_MAX);
+    renderHistory();
+  }
+  function renderHistory() {
+    const ul = $("historyList");
+    ul.innerHTML = "";
+    state.history.forEach((h) => {
+      const li = document.createElement("li");
+      li.textContent = h.text;
+      ul.appendChild(li);
+    });
+  }
+
+  // ---------- Wake lock ----------
+  let wake = null;
+  async function setWake(on) {
+    try {
+      if (on && "wakeLock" in navigator && !wake) {
+        wake = await navigator.wakeLock.request("screen");
+        wake.addEventListener("release", () => { wake = null; });
+      } else if (!on && wake) {
+        await wake.release();
+        wake = null;
+      }
+    } catch (_) {}
+  }
+
+  // ---------- Timer actions ----------
+  function start() {
+    const M = state.limit;
+    if (state.running || M <= 0) return;
+    if (rawElapsed() >= M) state.base = 0;      // restart after finish
+
+    if (state.mode === "clock" && state.base === 0) {
+      // 現在時刻から終了時刻までの残りで経過時間を決める
+      const until = (state.clockEnd - nowSec() + 86400) % 86400;
+      state.base = clamp(M - until, 0, M);
+    }
+
+    state.running = true;
+    state.startedAt = Date.now();
+    state.endAt = Date.now() + (M - rawElapsed()) * 1000;
+    addHistory("開始  " + (state.mode === "clock"
+      ? `${fmtSecOfDay(state.clockStart)}→${fmtSecOfDay(state.clockEnd)}`
+      : fmtHMS(M)));
+    save();
+    setWake(true);
+    updateAll();
+  }
+
+  function pause() {
+    if (!state.running) return;
+    state.base = rawElapsed();
+    state.running = false;
+    state.startedAt = null;
+    state.endAt = null;
+    save();
+    setWake(false);
+    updateAll();
+  }
+
+  function finish() {
+    state.base = state.limit;
+    state.running = false;
+    state.startedAt = null;
+    state.endAt = null;
+    addHistory("完了  " + fmtHMS(state.limit));
+    save();
+    setWake(false);
+    updateAll();
+  }
+
+  // 「＋」: 保留中のオフセットを経過時間に加算し、オフセットを0に戻す
+  function applyOffset() {
+    if (state.mode !== "duration" || state.offset === 0) return;
+    const amount = state.offset;
+    // fold the running delta into base first, then add the offset
+    state.base = rawElapsed() + amount;
+    state.offset = 0;
+    if (state.running) {
+      state.startedAt = Date.now();
+      state.endAt = Date.now() + (state.limit - state.base) * 1000;
+    }
+    addHistory("加算  " + signed(amount));
+    save();
+    if (state.running && finished()) { finish(); return; }
+    renderSummary();
+    syncWheels();
+    updateAll();
+  }
+
+  function reset() {
+    if (state.running) return;
+    state.base = 0;
+    state.endAt = null;
+    save();
+    setWake(false);
+    updateAll();
+  }
+
+  function setMode(m) {
+    if (state.running) return;
+    state.mode = m;
+    ui.sub = m === "duration" ? "limit" : "cStart";
+    state.base = 0;
+    if (m === "clock") ensureClockDefaults();
+    state.limit = m === "clock" ? clockLimit() : state.limit;
+    buildSeg();
+    buildWheels();
+    renderSummary();
+    save();
+    updateAll();
+  }
+
+  function tick() {
+    if (state.running && finished()) finish();
+    updateAll();
+  }
+
+  // ---------- Clock ----------
+  function tickClock() {
+    const d = new Date();
+    $("clock").textContent = fmtClock(d);
+    $("date").textContent = `${d.getFullYear()}.${pad2(d.getMonth() + 1)}.${pad2(d.getDate())}`;
+  }
+
+  // ---------- Fullscreen ----------
+  const docEl = document.documentElement;
+  let pseudoFs = false;
+  const isFs = () => !!(document.fullscreenElement || document.webkitFullscreenElement) || pseudoFs;
+
+  function applyFs() {
+    document.body.classList.toggle("fs", isFs());
+    requestAnimationFrame(() => requestAnimationFrame(syncWheels));
+  }
+  async function enterFs() {
+    try {
+      if (docEl.requestFullscreen) await docEl.requestFullscreen();
+      else if (docEl.webkitRequestFullscreen) docEl.webkitRequestFullscreen();
+      else pseudoFs = true;
+    } catch (_) { pseudoFs = true; }
+    try {
+      if (screen.orientation && screen.orientation.lock) await screen.orientation.lock("landscape");
+    } catch (_) {}
+    applyFs();
+  }
+  async function exitFs() {
+    try {
+      if (document.fullscreenElement) await document.exitFullscreen();
+      else if (document.webkitFullscreenElement) document.webkitExitFullscreen();
+    } catch (_) {}
+    pseudoFs = false;
+    applyFs();
+  }
+
+  // ---------- Wiring ----------
+  $("modeDur").addEventListener("click", () => setMode("duration"));
+  $("modeTime").addEventListener("click", () => setMode("clock"));
+  $("resetBtn").addEventListener("click", reset);
+  $("fsBtn").addEventListener("click", () => (isFs() ? exitFs() : enterFs()));
+  $("fsExit").addEventListener("click", (e) => { e.stopPropagation(); exitFs(); });
+  $("plusBtn").addEventListener("click", (e) => { e.stopPropagation(); applyOffset(); });
+
+  // One document-level tap handler:
+  //  - while running: any tap pauses (and reveals UI)
+  //  - while paused: tapping the dial or START starts
+  document.addEventListener("click", (e) => {
+    if (state.running) { pause(); return; }
+    if (e.target.closest && e.target.closest("#dialWrap, #startBtn")) start();
+  });
+
+  document.addEventListener("fullscreenchange", applyFs);
+  document.addEventListener("webkitfullscreenchange", applyFs);
+
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState !== "visible") return;
+    if (state.running && finished()) finish();
+    if (state.running) setWake(true);
+    updateAll();
+  });
+
+  // ---------- Init ----------
+  load();
+  ensureClockDefaults();
+  if (state.mode === "clock") state.limit = clockLimit();
+  buildSeg();
+  buildWheels();
+  renderSummary();
+  renderHistory();
+  applyFs();
+  updateAll();
+  tickClock();
+  if (state.running && finished()) finish();
+  setInterval(() => { tickClock(); tick(); }, 200);
+})();
+</script>
+</body>
+</html>
