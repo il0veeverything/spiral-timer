@@ -52,8 +52,8 @@
     min-width: 0; min-height: 0;
   }
   #right {
-    display: flex; flex-direction: column; justify-content: space-between; gap: 1.6vh;
-    padding: 4vmin 5vmin; min-width: 0; min-height: 0;
+    position: relative; display: flex; flex-direction: column; justify-content: space-between; gap: 1vh;
+    padding: 3vmin 4vmin; min-width: 0; min-height: 0;
   }
 
   /* ---------- Dial ---------- */
@@ -89,24 +89,24 @@
   #clockBlock { display: flex; flex-direction: column; align-items: flex-end; }
   #clock {
     font-variant-numeric: tabular-nums;
-    font-size: min(12vmin, 12vh); font-weight: 200; line-height: 1;
+    font-size: min(9vmin, 9vh); font-weight: 200; line-height: 1;
   }
   #date { color: var(--dim); font-size: min(2.6vmin, 2.6vh); letter-spacing: 0.08em; margin-top: 0.4em; }
   #fsBtn {
-    margin-top: 1.2vh; width: 40px; height: 40px; border-radius: 50%;
+    position: absolute; left: 4vmin; top: 3vmin; width: 36px; height: 36px; border-radius: 50%;
     background: #111; border: 1px solid #222; color: #aaa;
     display: flex; align-items: center; justify-content: center; padding: 0;
   }
   #fsBtn .ic { width: 18px; height: 18px; }
 
   /* ---------- Controls ---------- */
-  #controls { display: flex; flex-direction: column; gap: 1.4vh; }
+  #controls { display: flex; flex-direction: column; gap: 1vh; }
   .seg {
     display: flex; gap: 1vmin; background: #0f0f0f; border-radius: 999px; padding: 0.5vmin;
   }
   .seg button {
     flex: 1; border: 0; background: transparent; color: var(--dim);
-    padding: 1.1vh 0; border-radius: 999px;
+    padding: 0.8vh 0; border-radius: 999px;
     display: flex; align-items: center; justify-content: center;
   }
   .seg button.on { background: #1d1d1d; color: var(--fg); }
@@ -121,30 +121,30 @@
 
   /* iOS-style wheel pickers */
   .wheelBox {
-    position: relative; height: 130px;
+    position: relative; height: 110px;
     display: flex; align-items: center; justify-content: center; gap: 1.5vmin;
   }
   .col { display: flex; align-items: center; gap: 0.6vmin; }
   .wheel {
-    position: relative; width: 58px; height: 130px;
+    position: relative; width: 58px; height: 110px;
     overflow-y: auto; scroll-snap-type: y mandatory; scrollbar-width: none;
     -webkit-overflow-scrolling: touch; overscroll-behavior: contain;
     -webkit-mask-image: linear-gradient(transparent, #000 30%, #000 70%, transparent);
             mask-image: linear-gradient(transparent, #000 30%, #000 70%, transparent);
   }
   .wheel::-webkit-scrollbar { display: none; }
-  .wheel .pad { height: 52px; }
+  .wheel .pad { height: 44px; }
   .wheel .it {
-    height: 26px; line-height: 26px; text-align: center;
+    height: 22px; line-height: 22px; text-align: center;
     scroll-snap-align: center;
     font-variant-numeric: tabular-nums;
-    font-size: 18px; color: #4a4a4a;
+    font-size: 16px; color: #4a4a4a;
   }
-  .wheel .it.sel { color: var(--fg); font-size: 21px; }
+  .wheel .it.sel { color: var(--fg); font-size: 19px; }
   .wheel.sign { width: 40px; }
   .unit { font-size: 13px; color: var(--dim); min-width: 1.2em; }
   .band {
-    position: absolute; left: 6px; right: 6px; top: 50%; height: 26px;
+    position: absolute; left: 6px; right: 6px; top: 50%; height: 22px;
     transform: translateY(-50%);
     border-top: 1px solid #2c2c2c; border-bottom: 1px solid #2c2c2c;
     pointer-events: none;
@@ -153,7 +153,7 @@
 
   .actions { display: flex; gap: 2vmin; }
   .btn {
-    flex: 1; border: 0; border-radius: 16px; padding: 2.2vh 0;
+    flex: 1; border: 0; border-radius: 16px; padding: 1.4vh 0;
     background: #1a1a1a; color: var(--fg);
     display: flex; align-items: center; justify-content: center;
   }
@@ -166,27 +166,51 @@
     display: none; align-items: center; justify-content: center; gap: 1.2vmin;
     align-self: center;
     background: #1d1d1d; color: var(--fg); border: 0; border-radius: 999px;
-    padding: 1.8vh 5vmin;
+    padding: 1.2vh 5vmin;
     font-variant-numeric: tabular-nums; font-size: min(3.2vmin, 3.2vh);
   }
   #plusBtn .ic { width: 20px; height: 20px; }
 
-  /* History */
-  #history { align-self: flex-start; }
-  #history summary {
-    list-style: none; width: 40px; height: 40px; border-radius: 50%;
+  /* History: opens as a full-screen panel */
+  #histBtn {
+    position: absolute; left: 4vmin; bottom: 3vmin;
+    width: 36px; height: 36px; border-radius: 50%;
     background: #111; border: 1px solid #222; color: #aaa;
-    display: flex; align-items: center; justify-content: center; cursor: pointer;
+    display: flex; align-items: center; justify-content: center; padding: 0;
   }
-  #history summary::-webkit-details-marker { display: none; }
-  #history[open] summary { background: #1d1d1d; }
-  #history summary .ic { width: 18px; height: 18px; }
+  #histBtn .ic { width: 18px; height: 18px; }
+  #histPanel {
+    position: fixed; inset: 0; z-index: 20; background: #000;
+    display: flex; flex-direction: column;
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  }
+  #histPanel[hidden] { display: none; }
+  .histHead {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 3vmin 4vmin 2vmin;
+  }
+  .histHead .title { font-size: 20px; font-weight: 600; letter-spacing: 0.04em; }
+  .histHead .acts { display: flex; gap: 2.4vmin; }
+  .iconBtn {
+    width: 44px; height: 44px; border-radius: 50%;
+    background: #111; border: 1px solid #222; color: #bbb;
+    display: flex; align-items: center; justify-content: center; padding: 0;
+  }
+  .iconBtn .ic { width: 20px; height: 20px; }
   #historyList {
-    list-style: none; margin-top: 0.8vh; max-height: 16vh; overflow-y: auto;
-    font-variant-numeric: tabular-nums; font-size: min(2vmin, 2vh); color: #888;
-    width: min(60vmin, 60vh);
+    flex: 1; overflow-y: auto; list-style: none;
+    padding: 0 4vmin 4vmin; -webkit-overflow-scrolling: touch;
   }
-  #historyList li { padding: 0.4vh 0; border-bottom: 1px solid #141414; }
+  #historyList li {
+    display: flex; justify-content: space-between; align-items: center; gap: 3vmin;
+    padding: 16px 0; border-bottom: 1px solid #1a1a1a;
+    font-size: 17px; font-variant-numeric: tabular-nums;
+  }
+  #historyList .t { color: #777; font-size: 15px; flex-shrink: 0; }
+  #historyList li.item { cursor: pointer; }
+  #historyList li.item:active { background: #111; }
+  #historyList li.off { opacity: 0.35; }
+  #historyList .empty { color: #555; text-align: center; padding: 40px 0; border: 0; justify-content: center; }
 
   /* ---------- Hiding rules ---------- */
   /* Running: only the dial, clock and (if offset is set) the plus button remain */
@@ -194,7 +218,7 @@
   /* Running: clock centered in the right half */
   body.running #right { justify-content: center; align-items: center; }
   body.running #clockBlock { align-items: center; }
-  body.running #clock { font-size: min(14vmin, 14vh); }
+  body.running #clock { font-size: min(9vmin, 9vh); }
   /* Fullscreen: everything except the exit icon is hidden */
   body.fs .ui { display: none !important; }
   body.fs #plusBtn { display: none !important; }
@@ -212,16 +236,18 @@
   #fsExit .ic { width: 22px; height: 22px; }
   body.fs #fsExit { display: flex; }
 
-  /* Fullscreen layout: dial centered, compact clock in the top-right */
-  body.fs #left { flex: 1; }
-  body.fs #dialWrap { width: min(78vmin, 78vh); height: min(78vmin, 78vh); }
-  body.fs #right {
-    position: absolute; top: 0; right: 0; width: auto; min-width: 0;
-    justify-content: flex-start; padding: 3vmin 4vmin;
-    pointer-events: none; background: transparent;
-  }
-  body.fs #clock { font-size: min(7vmin, 7vh); }
-  body.fs #date { font-size: min(1.9vmin, 1.9vh); margin-top: 0.3em; }
+  /* Clock mode: tap toggles UI; no start/reset row */
+  body.uihide .ui { display: none !important; }
+  #nowBtn { display: none; }
+  body.clock #nowBtn { display: flex; }
+  body.clock #startBtn, body.clock #resetBtn { display: none !important; }
+  body.cend #nowBtn { display: none !important; }
+
+  /* Fullscreen layout: spiral on the left half, clock centered on the right half */
+  body.fs #dialWrap { width: min(86vmin, 86vh); height: min(86vmin, 86vh); }
+  body.fs #right { justify-content: center; align-items: center; }
+  body.fs #clockBlock { align-items: center; }
+  body.fs #clock { font-size: min(12vmin, 12vh); }
 </style>
 </head>
 <body>
@@ -230,7 +256,7 @@
     <div id="dialWrap">
       <svg id="dial" viewBox="-115 -115 230 230" aria-label="残り時間">
         <circle r="100" fill="none" stroke="#131313" stroke-width="0.6"/>
-        <path id="spiralPassed" fill="none" stroke="var(--accent2)" stroke-opacity="0.3" stroke-width="0.9"/>
+        <path id="spiralPassed" fill="none" stroke="var(--accent2)" stroke-opacity="0.6" stroke-width="1.2"/>
         <path id="spiral" fill="none" stroke="var(--accent2)" stroke-opacity="1" stroke-width="1.8" stroke-linecap="round"/>
         <path id="trail" fill="none" stroke="var(--trail)" stroke-width="3.2" stroke-linecap="round"/>
         <path id="ring" fill="none" stroke="var(--accent)" stroke-width="3.2" stroke-linecap="round"/>
@@ -270,6 +296,9 @@
       <div class="wheelBox lockable" id="wheelBox"></div>
 
       <div class="actions">
+        <button class="btn ghost" id="nowBtn" aria-label="現在時刻を開始時刻に">
+          <svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+        </button>
         <button class="btn ghost" id="resetBtn" aria-label="リセット">
           <svg class="ic" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7M3 4v5h5"/></svg>
         </button>
@@ -284,13 +313,25 @@
       <span id="plusVal"></span>
     </button>
 
-    <details id="history" class="ui">
-      <summary aria-label="履歴">
-        <svg class="ic" viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>
-      </summary>
-      <ul id="historyList"></ul>
-    </details>
+    <button id="histBtn" class="ui" aria-label="履歴">
+      <svg class="ic" viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>
+    </button>
   </section>
+</div>
+
+<div id="histPanel" hidden>
+  <div class="histHead">
+    <span class="title">履歴</span>
+    <div class="acts">
+      <button class="iconBtn" id="histClear" aria-label="履歴を消去">
+        <svg class="ic" viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>
+      </button>
+      <button class="iconBtn" id="histClose" aria-label="閉じる">
+        <svg class="ic" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </div>
+  </div>
+  <ul id="historyList"></ul>
 </div>
 
 <button id="fsExit" aria-label="全画面を終了">
@@ -305,7 +346,7 @@
   const MAX = 12 * 3600;          // 12:00:00
   const KEY = "polarTimer.v3";
   const HIST_MAX = 30;
-  const ITEM = 26;                // wheel row height (px)
+  const ITEM = 22;                // wheel row height (px)
   const R_MAX = 1.0;              // spiral outer radius (at the start, θ = π/2)
   const R_MIN = 0.4;              // innermost radius reached at the 12h limit
   const PITCH = (R_MAX - R_MIN) / 12;  // fixed spacing per turn (1 turn = 1h)
@@ -353,7 +394,18 @@
   function rawElapsed() {
     return state.base + (state.running ? (Date.now() - state.startedAt) / 1000 : 0);
   }
-  function tNow() { return clamp(rawElapsed(), 0, state.limit); }
+  // 時刻指定: 開始時刻からの経過を現在時刻から直接計算（一時停止なし）
+  function clockT() {
+    const M = state.limit;
+    if (M <= 0) return 0;
+    const d = new Date();
+    const nowS = d.getHours() * 3600 + d.getMinutes() * 60 + d.getSeconds() + d.getMilliseconds() / 1000;
+    const since = (((nowS - state.clockStart) % 86400) + 86400) % 86400;
+    return since < M ? since : M;
+  }
+  function tNow() {
+    return state.mode === "clock" ? clockT() : clamp(rawElapsed(), 0, state.limit);
+  }
   function finished() { return state.limit > 0 && rawElapsed() >= state.limit; }
 
   // ---------- Dial geometry ----------
@@ -420,20 +472,23 @@
   function updateAll() {
     const M = state.limit;
     const T = tNow();
-    const done = M > 0 && !state.running && T >= M;
+    const done = state.mode === "duration" && M > 0 && !state.running && T >= M;
 
     $("remain").textContent = fmtHMS(Math.max(0, M - T));
-    $("limitRow").textContent = "/ " + fmtHMS(M);
+    $("limitRow").textContent = fmtHMS(M);
     const endRow = $("endRow");
-    if (state.running && state.endAt) {
-      endRow.innerHTML = `<svg class="ic" viewBox="0 0 24 24"><path d="M5 21V4M5 4h11l-2 4 2 4H5"/></svg><span>${fmtClock(new Date(state.endAt))}</span>`;
-    } else {
-      endRow.innerHTML = "";
-    }
+    let endTxt = null;
+    if (state.mode === "clock") endTxt = fmtSecOfDay(state.clockEnd);
+    else if (state.running && state.endAt) endTxt = fmtClock(new Date(state.endAt));
+    endRow.innerHTML = endTxt
+      ? `<svg class="ic" viewBox="0 0 24 24"><path d="M5 21V4M5 4h11l-2 4 2 4H5"/></svg><span>${endTxt}</span>`
+      : "";
 
     renderDial(T, M);
     document.body.classList.toggle("done", done);
     document.body.classList.toggle("running", state.running);
+    document.body.classList.toggle("clock", state.mode === "clock");
+    document.body.classList.toggle("cend", state.mode === "clock" && ui.sub === "cEnd");
     $("controls").classList.toggle("locked", state.running);
 
     const sb = $("startBtn");
@@ -624,20 +679,67 @@
   }
 
   // ---------- History ----------
+  // each entry keeps the settings it was logged with (set), so it can be restored
+  function snapshot() {
+    return {
+      mode: state.mode,
+      limit: state.limit,
+      offset: state.mode === "duration" ? state.offset : 0,
+      clockStart: state.clockStart,
+      clockEnd: state.clockEnd
+    };
+  }
   function addHistory(note) {
     const d = new Date();
-    state.history.unshift({ t: d.getTime(), text: `${fmtClock(d)}  ${note}` });
+    state.history.unshift({ time: fmtClock(d), note, set: snapshot() });
     state.history = state.history.slice(0, HIST_MAX);
     renderHistory();
   }
   function renderHistory() {
     const ul = $("historyList");
     ul.innerHTML = "";
-    state.history.forEach((h) => {
+    if (!state.history.length) {
       const li = document.createElement("li");
-      li.textContent = h.text;
+      li.className = "empty";
+      li.textContent = "履歴はありません";
+      ul.appendChild(li);
+      return;
+    }
+    state.history.forEach((h, i) => {
+      const li = document.createElement("li");
+      li.dataset.i = i;
+      li.className = h.set ? "item" : "off";
+      const t = document.createElement("span");
+      t.className = "t";
+      const n = document.createElement("span");
+      if (h.time) { t.textContent = h.time; n.textContent = h.note; }
+      else { n.textContent = h.text || ""; }   // entries saved by the previous version
+      li.append(n, t);
       ul.appendChild(li);
     });
+  }
+  // 履歴から設定を復元（停止中のみ）
+  function restoreHistory(h) {
+    if (!h || !h.set || state.running) return;
+    const v = h.set;
+    state.mode = v.mode;
+    ui.sub = v.mode === "duration" ? "limit" : "cStart";
+    state.offset = v.mode === "duration" ? (v.offset || 0) : 0;
+    if (v.clockStart != null) state.clockStart = v.clockStart;
+    if (v.clockEnd != null) state.clockEnd = v.clockEnd;
+    state.limit = v.mode === "clock" ? clockLimit() : v.limit;
+    state.base = 0;
+    state.endAt = null;
+    $("histPanel").hidden = true;
+    document.body.classList.remove("uihide");
+    setWake(v.mode === "clock");
+    $("modeDur").classList.toggle("on", v.mode === "duration");
+    $("modeTime").classList.toggle("on", v.mode === "clock");
+    buildSeg();
+    buildWheels();
+    renderSummary();
+    save();
+    updateAll();
   }
 
   // ---------- Wake lock ----------
@@ -657,7 +759,8 @@
   // ---------- Timer actions ----------
   function start() {
     const M = state.limit;
-    if (state.running || M <= 0) return;
+    if (state.mode === "clock" || state.running || M <= 0) return;
+    $("histPanel").hidden = true;
     if (rawElapsed() >= M) state.base = 0;      // restart after finish
 
     if (state.mode === "clock" && state.base === 0) {
@@ -730,6 +833,8 @@
   function setMode(m) {
     if (state.running) return;
     state.mode = m;
+    document.body.classList.remove("uihide");
+    setWake(m === "clock");
     ui.sub = m === "duration" ? "limit" : "cStart";
     state.base = 0;
     if (m === "clock") ensureClockDefaults();
@@ -789,11 +894,42 @@
   $("fsBtn").addEventListener("click", () => (isFs() ? exitFs() : enterFs()));
   $("fsExit").addEventListener("click", (e) => { e.stopPropagation(); exitFs(); });
   $("plusBtn").addEventListener("click", (e) => { e.stopPropagation(); applyOffset(); });
+  $("nowBtn").addEventListener("click", () => {
+    const d = new Date();
+    state.clockStart = d.getHours() * 3600 + d.getMinutes() * 60 + d.getSeconds();
+    state.limit = clockLimit();
+    state.base = 0;
+    syncWheels();
+    renderSummary();
+    save();
+    updateAll();
+  });
+  $("historyList").addEventListener("click", (e) => {
+    const li = e.target.closest("li.item");
+    if (!li) return;
+    e.stopPropagation();
+    restoreHistory(state.history[Number(li.dataset.i)]);
+  });
+  $("histBtn").addEventListener("click", (e) => { e.stopPropagation(); $("histPanel").hidden = false; });
+  $("histClose").addEventListener("click", (e) => { e.stopPropagation(); $("histPanel").hidden = true; });
+  $("histClear").addEventListener("click", (e) => {
+    e.stopPropagation();
+    state.history = [];
+    renderHistory();
+    save();
+  });
 
   // One document-level tap handler:
   //  - while running: any tap pauses (and reveals UI)
   //  - while paused: tapping the dial or START starts
   document.addEventListener("click", (e) => {
+    if (state.mode === "clock") {
+      // Use the event path captured at dispatch: buttons may be rebuilt (detached) during the click
+      const UI_IDS = ["controls", "histBtn", "histPanel", "fsBtn", "fsExit", "plusBtn"];
+      const onUi = e.composedPath().some((el) => el.id && UI_IDS.includes(el.id));
+      if (!onUi) document.body.classList.toggle("uihide");
+      return;
+    }
     if (state.running) { pause(); return; }
     if (e.target.closest && e.target.closest("#dialWrap, #startBtn")) start();
   });
@@ -804,7 +940,7 @@
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState !== "visible") return;
     if (state.running && finished()) finish();
-    if (state.running) setWake(true);
+    if (state.running || state.mode === "clock") setWake(true);
     updateAll();
   });
 
